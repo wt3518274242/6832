@@ -1,0 +1,36 @@
+﻿<pre style="max-height: 60vh; min-height: 350px; overflow-y: auto; " class="razor"><code id="code" style="font-size: 12px;">@Code</code></pre>
+
+@code {
+
+    [Parameter]
+    public string Url { get; set; }
+
+    string Code { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender)
+            {
+                try
+                {
+                    Code = await CodeHttpClient.GetStringAsync(Url);
+                }
+                catch
+                {
+                    // ignore
+                }
+                StateHasChanged();
+            }
+            await JsRunTime.InvokeVoidAsync("onBlazorReady");
+            await JsRunTime.InvokeVoidAsync("hljs.highlightAll");
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine(e);
+        }
+    }
+
+}

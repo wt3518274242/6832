@@ -1,0 +1,18 @@
+﻿<MudPaper Elevation="1" Style="position: sticky; top: 0px; z-index: 100">
+    <MudToolBar>
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" OnClick="OpenOrCloseDrawer" Edge="Edge.Start" />
+    </MudToolBar>
+</MudPaper>
+
+<MudDrawer @bind-Open="@open" ClipMode="DrawerClipMode.Never" Breakpoint="Breakpoint.Xl" Elevation="0" Variant="@DrawerVariant.Responsive">
+    <MudPaper Class="d-flex flex-column overflow-x-auto pa-4 gap-4" Height="100vh">
+        @foreach (var pageInfo in pageInfos)
+        {
+            var uri = NavManager.BaseUri + pageInfo.Page;
+            var color = NavManager.Uri.Equals(uri, StringComparison.InvariantCultureIgnoreCase) ? Color.Primary : Color.Default;
+
+            <MudLink Class="d-flex" Color="@color" Typo="Typo.h4" Href="@uri">@pageInfo.Title</MudLink>
+        }
+    </MudPaper>
+    
+</MudDrawer>

@@ -1,0 +1,145 @@
+﻿@using System.Text.Json.Nodes
+@using MudBlazor
+@using Plotly.Blazor.LayoutLib
+@using Plotly.Blazor.LayoutLib.SceneLib
+@using System.Text.Json
+@using Plotly.Blazor.Traces
+@using XAxis = Plotly.Blazor.LayoutLib.SceneLib.XAxis
+@using YAxis = Plotly.Blazor.LayoutLib.SceneLib.YAxis
+@using Plotly.Blazor.Interop
+@using Plotly.Blazor.Examples.Components.Display
+@inject NavigationManager MyNavigationManager
+
+@if (!IsInitialized)
+{
+    <MudPaper>
+        <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+    </MudPaper>
+}
+
+<PlotlyChart style="height: 60vh; min-height: 350px" @bind-Config="config" @bind-Layout="layout" @bind-Data="data" @ref="chart"
+             ClickAction="ClickAction" HoverAction="HoverAction" AfterRender="LoadData" />
+
+<HoverClickDisplay ClickInfos="@ClickInfos" HoverInfos="@HoverInfos" />
+
+@code
+{
+    [CascadingParameter]
+    private MudTheme Theme { get; set; }
+
+    private PlotlyChart chart;
+    private Config config;
+    private Layout layout;
+    private IList<ITrace> data;
+    private IEnumerable<EventDataPoint> ClickInfos { get; set; }
+    private IEnumerable<EventDataPoint> HoverInfos { get; set; }
+
+    private bool IsInitialized { get; set; }
+    const string Url = "https://raw.githubusercontent.com/plotly/datasets/master/3d-ribbon.json";
+
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        config = new Config
+            {
+                ShowLink = false,
+                Responsive = true,
+                DisplayLogo = false
+            };
+
+        layout = new Layout
+            {
+                Title = new Title
+                {
+                    Text = GetType().Name
+                },
+                PaperBgColor = Theme.PaletteDark.Surface.ToString(),
+                PlotBgColor = Theme.PaletteDark.Surface.ToString(),
+                Font = new Font
+                {
+                    Color = Theme.PaletteDark.TextPrimary.ToString()
+                },
+                ShowLegend = false,
+                Scene = new[]
+                {
+                new Scene
+                {
+                    XAxis = new XAxis { Title = new LayoutLib.SceneLib.XAxisLib.Title { Text = "Sample #" } },
+                    YAxis = new YAxis { Title = new LayoutLib.SceneLib.YAxisLib.Title { Text = "Wave length" } },
+                    ZAxis = new ZAxis { Title = new LayoutLib.SceneLib.ZAxisLib.Title { Text = "OD" } }
+                }
+            }
+            };
+
+        data = new List<ITrace>();
+        base.OnInitialized();
+    }
+
+    private void LoadData()
+    {
+        Task.Run(async () =>
+        {
+            using var client = new HttpClient
+            {
+                BaseAddress = new Uri(MyNavigationManager.BaseUri)
+            };
+
+            var options = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            };
+
+            var jsonResponse = await client.GetStringAsync(Url);
+
+            var jsonDocument = JsonDocument.Parse(jsonResponse);
+            var results = jsonDocument.RootElement
+                .GetProperty("data")
+                .EnumerateArray()
+                .Select(element => element.Deserialize<Ribbon>(options))
+                .ToList();
+
+            if (results == null || !results.Any()) return;
+
+            foreach (var ribbon in results)
+            {
+                await InvokeAsync(async () => await chart.AddTrace(new Surface
+                {
+                    X = ribbon.X,
+                    Y = ribbon.Y,
+                    Z = ribbon.Z,
+                    ShowLegend = false,
+                    ShowScale = false
+                }));
+
+                // Add the delay to keep the UI responsive
+                await Task.Delay(10);
+            }
+
+            IsInitialized = true;
+            await InvokeAsync(StateHasChanged);
+        });
+
+        SubscribeEvents();
+    }
+
+    public void ClickAction(IEnumerable<EventDataPoint> eventData)
+    {
+        ClickInfos = eventData;
+        StateHasChanged();
+    }
+
+    public void HoverAction(IEnumerable<EventDataPoint> eventData)
+    {
+        HoverInfos = eventData;
+        StateHasChanged();
+    }
+
+    public async void SubscribeEvents()
+    {
+        await chart.SubscribeClickEvent();
+        await chart.SubscribeHoverEvent();
+    }
+
+    record Ribbon(object[][] X, object[][] Y, object[][] Z, string[][] ColorScale);
+}

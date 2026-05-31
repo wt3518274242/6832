@@ -1,0 +1,28 @@
+name: Build
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main # Default release branch
+      - develop
+      - 'releases/**'
+    paths:
+      - 'Plotly.Blazor/**' 
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: | 
+          8.0.x
+          9.0.x
+          10.0.x
+    - name: Build with .NET
+      run: dotnet build --configuration Release
+    - name: Test with .NET
+      run: dotnet test

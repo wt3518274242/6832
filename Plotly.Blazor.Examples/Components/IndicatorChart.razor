@@ -1,0 +1,134 @@
+﻿@using Plotly.Blazor.LayoutLib
+@using Plotly.Blazor.LayoutLib.GridLib
+@using Plotly.Blazor.Traces.IndicatorLib
+@using Domain = Plotly.Blazor.Traces.IndicatorLib.Domain
+<PlotlyChart style="height: 60vh; min-height: 350px" @bind-Config="config" @bind-Layout="layout" @bind-Data="data" @ref="chart" />
+
+@code
+{
+    [CascadingParameter]
+    private MudTheme Theme { get; set; }
+
+    private PlotlyChart chart;
+    private Config config;
+    private Layout layout;
+    private IList<ITrace> data;
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        config = new Config
+        {
+            Responsive = true
+        };
+
+        layout = new Layout
+        {
+            Title = new Title
+            {
+                Text = GetType().Name
+            },
+            PaperBgColor = Theme.PaletteDark.Surface.ToString(),
+            PlotBgColor = Theme.PaletteDark.Surface.ToString(),
+            Font = new Font
+            {
+                Color = Theme.PaletteDark.TextPrimary.ToString()
+            },
+            Margin = new Margin
+            {
+                L = 25,
+                B = 25,
+                R = 25,
+                T = 25
+            },
+            Grid = new Grid
+            {
+                Columns = 2,
+                Rows = 2,
+                Pattern = PatternEnum.Independent
+            }
+        };
+
+        data = new List<ITrace>
+        {
+            new Indicator
+            {
+                Mode = ModeFlag.Number,
+                Title = new Traces.IndicatorLib.Title
+                {
+                    Text = "Number Indicator"
+                },
+                Value = 500,
+                Domain = new Domain
+                {
+                    Row = 0,
+                    Column = 0
+                },
+                Delta = new Delta
+                {
+                    Reference = 400,
+                    Relative = true
+                }
+            },
+            new Indicator
+            {
+                Mode = ModeFlag.Number | ModeFlag.Delta,
+                Title = new Traces.IndicatorLib.Title
+                {
+                    Text = "Number+Delta Indicator"
+                },
+                Value = 500,
+                Domain = new Domain
+                {
+                    Row = 0,
+                    Column = 1
+                },
+                Delta = new Delta
+                {
+                    Reference = 400,
+                    Relative = true
+                }
+            },
+            new Indicator
+            {
+                Mode = ModeFlag.Number | ModeFlag.Gauge,
+                Title = new Traces.IndicatorLib.Title
+                {
+                    Text = "Number+Gauge Indicator"
+                },
+                Value = 500,
+                Domain = new Domain
+                {
+                    Row = 1,
+                    Column = 0
+                },
+                Delta = new Delta
+                {
+                    Reference = 400,
+                    Relative = true
+                }
+            },
+            new Indicator
+            {
+                Mode = ModeFlag.Number | ModeFlag.Delta | ModeFlag.Gauge,
+                Title = new Traces.IndicatorLib.Title
+                {
+                    Text = "Number+Delta+Gauge Indicator"
+                },
+                Value = 500,
+                Domain = new Domain
+                {
+                    Row = 1,
+                    Column = 1
+                },
+                Delta = new Delta
+                {
+                    Reference = 400,
+                    Relative = true
+                }
+            }
+        };
+
+        base.OnInitialized();
+    }
+}
